@@ -1,229 +1,339 @@
-/* ==========================================================================
-   Product Card Component Styles (Compact Reference Grid)
-   ========================================================================== */
-
-.product-card {
-  position: relative;
+/* Fashion App Product Card (Myntra / Zara / H&M inspired) */
+.fc-card {
   list-style: none;
   display: flex;
   flex-direction: column;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-}
-
-/* Product Image Frame */
-.product-image-link {
-  display: block;
-  width: 100%;
-  text-decoration: none;
-}
-
-.product-image-container {
-  position: relative;
-  width: 100%;
-  height: 250px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  box-sizing: border-box;
-  background-color: #ffffff;
+  background-color: var(--white);
   border: 1px solid var(--border-light);
+  transition: box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.fc-card:hover {
+  border-color: var(--stone-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* Portrait 3:4 Media Frame */
+.fc-media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background-color: var(--linen);
   overflow: hidden;
-  transition: border-color 0.2s ease;
 }
 
-.product-card:hover .product-image-container {
-  border-color: var(--ink-primary);
-}
-
-.product-image {
+.fc-media-link {
+  display: block;
   width: 100%;
   height: 100%;
-  max-width: 200px;
-  max-height: 200px;
-  display: block;
-  object-fit: contain;
-  transition: transform 0.3s ease;
 }
 
-.product-card:hover .product-image {
-  transform: scale(1.04);
+.fc-media-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 0.65s var(--ease);
 }
 
-/* Compact 2-Row Metadata Under Image (Matches Reference 1 & 3) */
-.product-info {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    "brand meta"
-    "title price"
-    "admin admin";
-  align-items: baseline;
-  column-gap: 12px;
-  row-gap: 4px;
-  padding: 10px 0 0;
+.fc-card:hover .fc-media-link img {
+  transform: scale(1.045);
 }
 
-.product-title-link {
-  display: contents;
-  color: var(--ink-primary);
-  text-decoration: none;
-}
-
-/* Top-Left Muted Brand/Category */
-.product-brand {
-  grid-area: brand;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Bottom-Left Bold Title */
-.product-title {
-  grid-area: title;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Top-Right Rating */
-.product-meta {
-  grid-area: meta;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.product-category {
-  display: none;
-}
-
-.product-rating {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
-
-/* Bottom-Right Price + Corner Action Button */
-.product-bottom {
-  display: contents;
-}
-
-.product-price {
-  grid-area: price;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-primary);
-  white-space: nowrap;
-  text-align: right;
-}
-
-/* Floating Action Button on Bottom-Right Corner of Image */
-.cart-button,
-.quantity-controls {
+/* Corner Badge */
+.fc-badge {
   position: absolute;
-  top: -36px;
-  right: 8px;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: var(--radius-xs);
   z-index: 2;
 }
 
-.cart-button {
-  height: 28px;
-  padding: 0 12px;
+.fc-badge-emerald {
+  background-color: var(--emerald);
+  color: var(--white);
+}
+
+.fc-badge-dark {
+  background-color: var(--obsidian);
+  color: var(--white);
+}
+
+.fc-badge-sold {
+  background-color: var(--stone-border);
+  color: var(--obsidian);
+}
+
+/* Circular Wishlist Button */
+.fc-wish {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background-color: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--border-light);
-  border-radius: 0;
-  background-color: rgba(255, 255, 255, 0.95);
-  color: var(--ink-primary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--obsidian);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  z-index: 2;
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
-.cart-button:hover {
-  background-color: var(--ink-primary);
-  border-color: var(--ink-primary);
-  color: #ffffff;
+.fc-wish:hover {
+  transform: scale(1.06);
+  background-color: var(--obsidian);
+  border-color: var(--obsidian);
+  color: var(--white);
 }
 
-.quantity-controls {
+.fc-wish.is-saved {
+  background-color: var(--emerald);
+  border-color: var(--emerald);
+  color: var(--white);
+}
+
+/* Compact Rating Pill (bottom-left of image) */
+.fc-rating {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  border: 1px solid var(--border-dark);
-  border-radius: 0;
-  background-color: #ffffff;
-}
-
-.quantity-controls button {
-  width: 26px;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--ink-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.quantity-controls button:hover {
-  background-color: var(--bg-muted-btn);
-}
-
-.quantity-controls span {
-  min-width: 24px;
-  text-align: center;
+  gap: 3px;
+  padding: 3px 7px;
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xs);
   font-size: 11px;
   font-weight: 700;
-  color: var(--ink-primary);
-  border-left: 1px solid var(--border-light);
-  border-right: 1px solid var(--border-light);
-  line-height: 26px;
+  color: var(--obsidian);
+  line-height: 1.2;
+  z-index: 2;
+  transition: opacity var(--transition-fast);
 }
 
-/* Admin Actions */
-.admin-product-actions {
-  grid-area: admin;
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
+.fc-rating-star {
+  color: var(--emerald);
+  font-size: 11px;
+}
+
+.fc-card:hover .fc-rating {
+  opacity: 0;
+}
+
+/* Hover Quick-Size Bar (Desktop) */
+.fc-size-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 10px 11px;
+  background-color: rgba(255, 255, 255, 0.96);
   border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transform: translateY(100%);
+  opacity: 0;
+  transition: transform var(--transition-base), opacity var(--transition-fast);
+  z-index: 3;
 }
 
-.edit-product-button,
-.delete-product-button {
-  flex: 1;
-  padding: 6px 10px;
-  border-radius: 0;
+.fc-card:hover .fc-size-bar,
+.fc-card:focus-within .fc-size-bar {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.fc-size-bar-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--emerald);
+}
+
+.fc-size-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fc-size-list button {
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  background-color: var(--porcelain);
+  border: 1px solid var(--stone-border);
+  border-radius: var(--radius-xs);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  color: var(--obsidian);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.fc-size-list button:hover {
+  background-color: var(--obsidian);
+  border-color: var(--obsidian);
+  color: var(--white);
+}
+
+/* Info Block */
+.fc-body {
+  padding: 12px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.fc-text-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fc-brand {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--obsidian);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--slate-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--transition-fast);
+}
+
+.fc-text-link:hover .fc-title {
+  color: var(--obsidian);
+}
+
+/* Price + Discount Row */
+.fc-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.fc-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--obsidian);
+}
+
+.fc-compare {
+  font-size: 12px;
+  color: var(--slate-muted);
+  text-decoration: line-through;
+}
+
+.fc-discount {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--emerald);
+  letter-spacing: 0.02em;
+}
+
+/* Subtle Footer Row */
+.fc-foot {
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fc-sizes-hint {
+  font-size: 10.5px;
+  color: var(--slate-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc-mobile-add {
+  display: none;
+  padding: 5px 10px;
+  background-color: var(--obsidian);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius-xs);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.edit-product-button {
-  border: 1px solid var(--border-light);
-  background: #ffffff;
-  color: var(--ink-primary);
+.fc-mobile-add:disabled {
+  background-color: var(--stone-border);
+  color: var(--obsidian);
 }
 
-.delete-product-button {
-  border: 1px solid var(--border-light);
-  background: transparent;
-  color: #b91c1c;
+@media (hover: none), (max-width: 768px) {
+  .fc-size-bar {
+    display: none;
+  }
+
+  .fc-card:hover .fc-rating {
+    opacity: 1;
+  }
+
+  .fc-mobile-add {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 520px) {
+  .fc-body {
+    padding: 10px 10px 11px;
+  }
+
+  .fc-sizes-hint {
+    display: none;
+  }
+
+  .fc-mobile-add {
+    width: 100%;
+    justify-content: center;
+    padding: 7px 10px;
+  }
+
+  .fc-wish {
+    width: 30px;
+    height: 30px;
+  }
 }

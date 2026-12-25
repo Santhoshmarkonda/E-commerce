@@ -1,18 +1,17 @@
+import { SearchIcon } from "../Header/icons";
 import "./index.css";
 
-const SearchBar = ({ value, onChange }) => {
+const SearchBar = ({ value, onChange, placeholder = "Search pieces, brands, categories..." }) => {
   return (
-    <div className="search-bar">
+    <div className="pl-search-bar">
+      <SearchIcon />
       <input
-        type="text"
+        type="search"
         value={value}
         onChange={onChange}
-        placeholder="Search products..."
+        placeholder={placeholder}
+        aria-label="Search products"
       />
-
-      <button type="button">
-        Search
-      </button>
     </div>
   );
 };

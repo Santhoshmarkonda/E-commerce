@@ -1,55 +1,38 @@
-/* ==========================================================================
-   Category Filter Component Styles (Editorial Monochrome)
-   ========================================================================== */
-
-.category-filter {
+.pl-category-filter {
   display: flex;
   align-items: center;
   gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  background-color: var(--white);
+  border: 1px solid var(--border-sage);
+  transition: border-color var(--transition-fast);
 }
 
-.category-filter label {
-  font-size: 11px;
+.pl-category-filter:focus-within,
+.pl-category-filter:hover {
+  border-color: var(--black);
+}
+
+.pl-category-filter label {
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   white-space: nowrap;
 }
 
-.category-filter select {
-  height: 46px;
-  min-width: 180px;
-  padding: 0 14px;
-  border: 1px solid var(--border-light);
-  border-radius: 0;
-  background-color: transparent;
-  font-family: inherit;
+.pl-category-filter select {
+  flex: 1;
+  min-width: 120px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-primary);
   cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.category-filter select:focus,
-.category-filter select:hover {
-  background-color: #ffffff;
-  border-color: var(--border-dark);
-}
-
-@media (max-width: 640px) {
-  .category-filter {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-
-  .category-filter select {
-    width: 100%;
-  }
+  padding-right: 6px;
 }

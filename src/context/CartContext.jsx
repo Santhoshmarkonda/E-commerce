@@ -1,130 +1,240 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from "react";
 import { fetchUserCart, syncUserCart, clearUserCartAPI } from "../services/api";
+import { useAuth } from "./AuthContext";
 
 const CartContext = createContext();
 
+const getItemKey = (item) => `${item._id}__${item.size || "M"}`;
+
+const formatServerItems = (items = []) =>
+  items
+    .filter((item) => item && item.productId && typeof item.productId === "object")
+    .map((item) => ({
+      ...item.productId,
+      _id: item.productId._id,
+      size: item.size || (item.productId.sizes && item.productId.sizes[0]) || "M",
+      quantity: item.quantity || 1,
+    }));
+
+const mergeCartLists = (serverItems, guestItems) => {
+  const map = new Map();
+  for (const item of serverItems) {
+    map.set(getItemKey(item), { ...item });
+  }
+  for (const item of guestItems) {
+    const key = getItemKey(item);
+    const maxStock = Number.isFinite(Number(item.stock)) ? Number(item.stock) : 99;
+    if (maxStock <= 0) continue;
+    if (map.has(key)) {
+      const existing = map.get(key);
+      map.set(key, {
+        ...existing,
+        quantity: Math.min(maxStock, existing.quantity + item.quantity),
+      });
+    } else {
+      map.set(key, { ...item, quantity: Math.min(maxStock, item.quantity) });
+    }
+  }
+  return Array.from(map.values());
+};
+
+const getMaxStock = (product) => {
+  if (product.stock === undefined || product.stock === null || product.stock === "") {
+    return 99;
+  }
+  const num = Number(product.stock);
+  return Number.isFinite(num) ? Math.max(0, Math.floor(num)) : 99;
+};
+
 export const CartProvider = ({ children }) => {
+  const { token, loading: authLoading } = useAuth();
   const [cartItems, setCartItems] = useState([]);
+  const [cartLoading, setCartLoading] = useState(false);
+  const cartItemsRef = useRef(cartItems);
+  const prevTokenRef = useRef(null);
 
-  // Wrapped in useCallback so we can call it whenever login happens
-  const loadUserCart = useCallback(async () => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setCartItems([]);
-      return;
-    }
-
-    try {
-      const data = await fetchUserCart();
-      const formattedItems = (data.items || []).map((item) => ({
-        ...item.productId,
-        quantity: item.quantity,
-        _id: item.productId._id || item.productId,
-      }));
-      setCartItems(formattedItems);
-    } catch (error) {
-      console.error("Failed to load cart from database:", error);
-      setCartItems([]);
-    }
-  }, []);
-
-  // Load cart on initial mount
   useEffect(() => {
-    loadUserCart();
-  }, [loadUserCart]);
+    cartItemsRef.current = cartItems;
+  }, [cartItems]);
 
-  // Helper to sync updated items list with backend database
-  const updateBackendCart = async (newItems) => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
+  const persistCart = useCallback(async (items) => {
+    const activeToken = localStorage.getItem("token");
+    if (!activeToken || activeToken === "undefined" || activeToken === "null") return;
     try {
-      const payloadItems = newItems.map((item) => ({
+      const payloadItems = items.map((item) => ({
         productId: item._id,
+        size: item.size || "M",
         quantity: item.quantity,
       }));
       await syncUserCart(payloadItems);
     } catch (error) {
       console.error("Failed to sync cart with database:", error);
     }
-  };
+  }, []);
 
-  const addToCart = (product) => {
-    setCartItems((prevItems) => {
-      const existingItem = prevItems.find(
-        (item) => item._id === product._id
-      );
+  const loadUserCart = useCallback(async () => {
+    const activeToken = localStorage.getItem("token");
+    if (!activeToken || activeToken === "undefined" || activeToken === "null") {
+      setCartItems([]);
+      return;
+    }
 
-      let updatedItems;
-      if (existingItem) {
-        updatedItems = prevItems.map((item) =>
-          item._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      } else {
-        updatedItems = [...prevItems, { ...product, quantity: 1 }];
+    setCartLoading(true);
+    try {
+      const data = await fetchUserCart();
+      setCartItems(formatServerItems(data.items));
+    } catch (error) {
+      console.error("Failed to load cart from database:", error);
+    } finally {
+      setCartLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+    let active = true;
+    const wasLoggedOut = !prevTokenRef.current;
+
+    const syncOnAuthChange = async () => {
+      if (!token) {
+        if (prevTokenRef.current && active) {
+          setCartItems([]);
+        }
+        prevTokenRef.current = null;
+        return;
       }
 
-      updateBackendCart(updatedItems);
-      return updatedItems;
-    });
-  };
+      if (active) setCartLoading(true);
+      try {
+        const data = await fetchUserCart();
+        if (!active) return;
+        const serverItems = formatServerItems(data.items);
+        const guestItems = wasLoggedOut ? cartItemsRef.current : [];
+        const merged =
+          guestItems.length > 0 ? mergeCartLists(serverItems, guestItems) : serverItems;
 
-  const increaseQuantity = (_id) => {
-    setCartItems((prevItems) => {
-      const updatedItems = prevItems.map((item) =>
-        item._id === _id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      );
-      updateBackendCart(updatedItems);
-      return updatedItems;
-    });
-  };
+        setCartItems(merged);
+        if (guestItems.length > 0) {
+          await persistCart(merged);
+        }
+      } catch (error) {
+        console.error("Failed to load cart from database:", error);
+      } finally {
+        prevTokenRef.current = token;
+        if (active) setCartLoading(false);
+      }
+    };
 
-  const decreaseQuantity = (_id) => {
-    setCartItems((prevItems) => {
-      const updatedItems = prevItems
-        .map((item) =>
-          item._id === _id
-            ? { ...item, quantity: item.quantity - 1 }
-            : item
-        )
-        .filter((item) => item.quantity > 0);
+    syncOnAuthChange();
+    return () => {
+      active = false;
+    };
+  }, [token, authLoading, persistCart]);
 
-      updateBackendCart(updatedItems);
-      return updatedItems;
-    });
-  };
+  const addToCart = useCallback(
+    (product, selectedSize, qtyToAdd = 1) => {
+      const maxStock = getMaxStock(product);
+      if (maxStock === 0) return;
 
-  const removeFromCart = (_id) => {
-    setCartItems((prevItems) => {
-      const updatedItems = prevItems.filter((item) => item._id !== _id);
-      updateBackendCart(updatedItems);
-      return updatedItems;
-    });
-  };
+      const size =
+        selectedSize ||
+        (Array.isArray(product.sizes) && product.sizes[0]) ||
+        "M";
+      const amount = Math.max(1, Number(qtyToAdd) || 1);
+      const targetKey = `${product._id}__${size}`;
 
-  const clearCart = async () => {
+      setCartItems((prevItems) => {
+        const existingItem = prevItems.find((item) => getItemKey(item) === targetKey);
+        const updatedItems = existingItem
+          ? prevItems.map((item) =>
+              getItemKey(item) === targetKey
+                ? { ...item, quantity: Math.min(maxStock, item.quantity + amount) }
+                : item
+            )
+          : [
+              ...prevItems,
+              { ...product, size, quantity: Math.min(maxStock, amount) },
+            ];
+
+        queueMicrotask(() => persistCart(updatedItems));
+        return updatedItems;
+      });
+    },
+    [persistCart]
+  );
+
+  const increaseQuantity = useCallback(
+    (_id, size) => {
+      setCartItems((prevItems) => {
+        const updatedItems = prevItems.map((item) => {
+          const matches = size
+            ? item._id === _id && (item.size || "M") === size
+            : item._id === _id;
+          if (!matches) return item;
+          const maxStock = getMaxStock(item);
+          if (maxStock === 0) return item;
+          return { ...item, quantity: Math.min(maxStock, item.quantity + 1) };
+        });
+        queueMicrotask(() => persistCart(updatedItems));
+        return updatedItems;
+      });
+    },
+    [persistCart]
+  );
+
+  const decreaseQuantity = useCallback(
+    (_id, size) => {
+      setCartItems((prevItems) => {
+        const updatedItems = prevItems
+          .map((item) => {
+            const matches = size
+              ? item._id === _id && (item.size || "M") === size
+              : item._id === _id;
+            return matches ? { ...item, quantity: item.quantity - 1 } : item;
+          })
+          .filter((item) => item.quantity > 0);
+        queueMicrotask(() => persistCart(updatedItems));
+        return updatedItems;
+      });
+    },
+    [persistCart]
+  );
+
+  const removeFromCart = useCallback(
+    (_id, size) => {
+      setCartItems((prevItems) => {
+        const updatedItems = prevItems.filter((item) =>
+          size ? !(item._id === _id && (item.size || "M") === size) : item._id !== _id
+        );
+        queueMicrotask(() => persistCart(updatedItems));
+        return updatedItems;
+      });
+    },
+    [persistCart]
+  );
+
+  const clearCart = useCallback(async (syncBackend = true) => {
     setCartItems([]);
-    const token = localStorage.getItem("token");
-    if (token) {
+    const activeToken = localStorage.getItem("token");
+    if (syncBackend && activeToken && activeToken !== "undefined") {
       try {
         await clearUserCartAPI();
       } catch (error) {
         console.error("Failed to clear cart on backend:", error);
       }
     }
-  };
+  }, []);
 
-  const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
-
+  const cartCount = cartItems.reduce((total, item) => total + (item.quantity || 0), 0);
   const subtotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) => total + Number(item.price || 0) * (item.quantity || 0),
     0
   );
 
@@ -133,7 +243,8 @@ export const CartProvider = ({ children }) => {
       value={{
         cartItems,
         setCartItems,
-        loadUserCart, // <-- Exposed so your Login component can trigger it!
+        cartLoading,
+        loadUserCart,
         addToCart,
         increaseQuantity,
         decreaseQuantity,
@@ -148,4 +259,5 @@ export const CartProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useCart = () => useContext(CartContext);

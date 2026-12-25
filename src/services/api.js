@@ -2,168 +2,142 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api
 
 const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
-
-  return {
-    Authorization: `Bearer ${token}`,
-  };
+  if (!token || token === "undefined" || token === "null") return {};
+  return { Authorization: `Bearer ${token}` };
 };
 
-export const getProducts = async () => {
-  const response = await fetch(`${BASE_URL}/products`);
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch products");
-  }
-
-  return data;
-};
-
-export const getProductById = async (id) => {
-  const response = await fetch(`${BASE_URL}/products/${id}`);
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch product");
-  }
-
-  return data;
-};
-
-export const getCategories = async () => {
-  const response = await fetch(`${BASE_URL}/products/categories`);
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch categories");
-  }
-
-  return data;
-};
-
-export const registerUser = async (userData) => {
-  const response = await fetch(`${BASE_URL}/auth/register`, {
-    method: "POST",
+const request = async (endpoint, options = {}) => {
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    cache: "no-store",
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      ...getAuthHeaders(),
+      ...options.headers,
     },
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const detail = data.error ? `${data.message}: ${data.error}` : data.message;
+    throw new Error(detail || "Something went wrong");
+  }
+
+  return data;
+};
+
+/* Auth */
+export const registerUser = (userData) =>
+  request("/auth/register", {
+    method: "POST",
     body: JSON.stringify(userData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Registration failed");
-  }
-
-  return data;
-};
-
-export const loginUser = async (credentials) => {
-  const response = await fetch(`${BASE_URL}/auth/login`, {
+export const loginUser = (credentials) =>
+  request("/auth/login", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
     body: JSON.stringify(credentials),
   });
 
-  const data = await response.json();
+export const getCurrentUser = () => request("/auth/me");
 
-  if (!response.ok) {
-    throw new Error(data.message || "Login failed");
-  }
+export const updateProfile = (profileData) =>
+  request("/auth/me", {
+    method: "PUT",
+    body: JSON.stringify(profileData),
+  });
 
-  return data;
+/* Products */
+export const getProducts = (params = {}) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      query.set(key, val);
+    }
+  });
+  const qs = query.toString();
+  return request(`/products${qs ? `?${qs}` : ""}`);
 };
 
-export const createProduct = async (product) => {
-  const response = await fetch(`${BASE_URL}/products`, {
+export const getProductById = (id) => request(`/products/${id}`);
+
+export const getCategories = () => request("/products/categories");
+
+export const createProduct = (product) =>
+  request("/products", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
     body: JSON.stringify(product),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to create product");
-  }
-
-  return data;
-};
-
-export const updateProduct = async (id, product) => {
-  const response = await fetch(`${BASE_URL}/products/${id}`, {
+export const updateProduct = (id, product) =>
+  request(`/products/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
     body: JSON.stringify(product),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to update product");
-  }
-
-  return data;
-};
-
-export const deleteProduct = async (id) => {
-  const response = await fetch(`${BASE_URL}/products/${id}`, {
+export const deleteProduct = (id) =>
+  request(`/products/${id}`, {
     method: "DELETE",
-    headers: {
-      ...getAuthHeaders(),
-    },
   });
 
-  const data = await response.json();
+/* Cart */
+export const fetchUserCart = () => request("/cart");
 
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to delete product");
-  }
-
-  return data;
-};
-
-export const fetchUserCart = async () => {
-  const response = await fetch(`${BASE_URL}/cart`, {
-    headers: { ...getAuthHeaders() },
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Failed to fetch cart");
-  return data;
-};
-
-export const syncUserCart = async (items) => {
-  const response = await fetch(`${BASE_URL}/cart`, {
+export const syncUserCart = (items) =>
+  request("/cart", {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
     body: JSON.stringify({ items }),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Failed to sync cart");
-  return data;
-};
 
-export const clearUserCartAPI = async () => {
-  const response = await fetch(`${BASE_URL}/cart`, {
+export const clearUserCartAPI = () =>
+  request("/cart", {
     method: "DELETE",
-    headers: { ...getAuthHeaders() },
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Failed to clear cart");
-  return data;
+
+/* Wishlist */
+export const fetchWishlist = () => request("/wishlist");
+
+export const addToWishlistAPI = (productId) =>
+  request(`/wishlist/${productId}`, {
+    method: "POST",
+  });
+
+export const removeFromWishlistAPI = (productId) =>
+  request(`/wishlist/${productId}`, {
+    method: "DELETE",
+  });
+
+/* Orders */
+export const createOrderAPI = (payload) =>
+  request("/orders", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const fetchMyOrders = () => request("/orders/mine");
+
+export const fetchAllOrders = () => request("/orders");
+
+export const updateOrderStatusAPI = (orderId, status) =>
+  request(`/orders/${orderId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ status }),
+  });
+
+/* Admin & Operations */
+export const fetchAdminStats = () => request("/admin/stats");
+
+export const fetchAllUsers = () => request("/admin/users");
+
+export const updateUserRoleAPI = (userId, role) =>
+  request(`/admin/users/${userId}/role`, {
+    method: "PUT",
+    body: JSON.stringify({ role }),
+  });
+
+export const formatPrice = (amount) => {
+  const num = Number(amount);
+  if (!Number.isFinite(num)) return "$0.00";
+  return `$${num.toFixed(2)}`;
 };

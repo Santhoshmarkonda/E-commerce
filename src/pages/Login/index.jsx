@@ -1,139 +1,99 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-
-import { loginUser } from "../../services/api";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { useCart } from "../../context/CartContext";
-
 import "./index.css";
 
 const Login = () => {
-  const navigate = useNavigate();
   const { login } = useAuth();
-  const { loadUserCart } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || "/";
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
-
+  const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
     setError("");
-    setLoading(true);
-
+    setBusy(true);
     try {
-      const data = await loginUser({ email, password });
-      login(data.user, data.token);
-      await loadUserCart();
-      navigate("/");
-    } catch (error) {
-      setError(error.message);
+      await login({ email: form.email, password: form.password });
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.message || "Invalid email or password");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-wrapper">
-        {/* Title & Intro Outside the Form Card */}
-        <div className="auth-outer-header">
-          <Link to="/" className="auth-brand-title">
-            E-COMMERCE
+    <div className="pl-auth-page">
+      <div className="pl-auth-visual">
+        <img
+          src="/images/auth-editorial.jpg"
+          alt="STYLIN editorial portrait"
+        />
+        <div className="pl-auth-shade" />
+        <div className="pl-auth-visual-copy">
+          <Link to="/" className="pl-auth-brand">
+            STYLIN
           </Link>
-          <p className="auth-outer-desc">
-            Everything you need, curated in one place. Sign in to manage your
-            bag, track orders, and checkout seamlessly.
-          </p>
+          <span className="pl-auth-tagline">Style That Defines You.</span>
+          <h2>Welcome Back.</h2>
+          <p>Sign in to access your saved wardrobe, orders, and personal profile.</p>
         </div>
+      </div>
 
-        {/* Bordered Form Card */}
-        <div className="auth-box">
-          <div className="auth-card-header">
-            <span className="auth-step-tag">MEMBER ACCESS</span>
-            <h1>SIGN IN</h1>
-          </div>
+      <div className="pl-auth-panel">
+        <div className="pl-auth-card fade-up">
+          <Link to="/" className="pl-auth-mobile-brand">
+            STYLIN
+          </Link>
+          <span className="eyebrow">Member Access</span>
+          <h1>Sign In</h1>
+          <p className="pl-auth-sub">Enter your email and password to continue.</p>
 
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <div className="form-field">
-              <label htmlFor="email">EMAIL ADDRESS</label>
+          {error && <div className="pl-alert">{error}</div>}
+
+          <form className="pl-auth-form" onSubmit={onSubmit}>
+            <label>
+              <span>Email Address</span>
               <input
-                id="email"
+                name="email"
                 type="email"
-                value={email}
-                placeholder="name@example.com"
-                autoComplete="email"
-                onChange={(event) => setEmail(event.target.value)}
                 required
+                placeholder="you@example.com"
+                value={form.email}
+                onChange={onChange}
+                autoComplete="email"
               />
-            </div>
+            </label>
 
-            <div className="form-field">
-              <label htmlFor="password">PASSWORD</label>
-              <div className="password-field">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  placeholder="Enter your password"
-                  autoComplete="current-password"
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? "HIDE" : "SHOW"}
-                </button>
-              </div>
-            </div>
+            <label>
+              <span>Password</span>
+              <input
+                name="password"
+                type="password"
+                required
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={onChange}
+                autoComplete="current-password"
+              />
+            </label>
 
-            <div className="auth-options-row">
-              <label className="remember-check">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(event) => setRememberMe(event.target.checked)}
-                />
-                <span>Keep me signed in</span>
-              </label>
-            </div>
-
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="auth-submit-btn"
-              disabled={loading}
-            >
-              {loading ? "SIGNING IN..." : "SIGN IN"}
+            <button type="submit" className="btn btn-primary pl-auth-submit" disabled={busy}>
+              {busy ? "Signing In..." : "Sign In"}
             </button>
           </form>
 
-          <p className="auth-legal-note">
-            By signing in, you agree to our Terms of Service and Privacy Policy.
+          <p className="pl-auth-switch">
+            New to STYLIN? <Link to="/register">Create an account</Link>
           </p>
-
-          <div className="auth-footer">
-            <span>Don&apos;t have an account?</span>
-            <Link to="/register">Create one</Link>
-          </div>
         </div>
-
-        <Link to="/" className="auth-back-link">
-          ← CONTINUE BROWSING STORE
-        </Link>
       </div>
     </div>
   );

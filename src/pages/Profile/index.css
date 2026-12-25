@@ -1,0 +1,199 @@
+.pl-profile-page {
+  padding-bottom: 80px;
+}
+
+.pl-profile-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.pl-profile-intro-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pl-profile-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.pl-profile-card {
+  background-color: var(--white);
+  border: 1px solid var(--border-sage);
+  padding: clamp(24px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pl-card-head h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  margin: 6px 0 0;
+}
+
+.pl-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pl-profile-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pl-profile-form label > span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.pl-profile-form input {
+  height: 44px;
+  padding: 0 12px;
+  background-color: var(--ivory);
+  border: 1px solid var(--border-sage);
+  outline: none;
+}
+
+.pl-profile-form input:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.pl-profile-form input:focus:not(:disabled) {
+  border-color: var(--black);
+  background-color: var(--white);
+}
+
+.pl-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Orders */
+.pl-orders-empty {
+  padding: 40px 20px;
+  text-align: center;
+  border: 1px solid var(--border-light);
+  background-color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pl-orders-empty p {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.pl-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pl-order-item {
+  border: 1px solid var(--border-sage);
+  background-color: var(--ivory);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pl-order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pl-order-head strong {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.pl-order-head span {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.pl-status-chip {
+  padding: 4px 10px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid var(--black);
+  color: var(--black);
+  background-color: var(--white);
+}
+
+.pl-status-delivered {
+  background-color: var(--forest);
+  border-color: var(--forest);
+  color: var(--white) !important;
+}
+
+.pl-status-shipped,
+.pl-status-processing {
+  background-color: var(--sage);
+  border-color: var(--sage);
+  color: var(--black) !important;
+}
+
+.pl-status-cancelled {
+  background-color: var(--black);
+  border-color: var(--black);
+  color: var(--ivory) !important;
+}
+
+.pl-order-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.pl-order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.pl-order-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+}
+
+@media (max-width: 960px) {
+  .pl-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .pl-two-col {
+    grid-template-columns: 1fr;
+  }
+}

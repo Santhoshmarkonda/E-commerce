@@ -1,435 +1,234 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Loader from "../../components/Loader";
 import SearchBar from "../../components/SearchBar";
 import CategoryFilter from "../../components/CategoryFilter";
 import ProductCard from "../../components/ProductCard";
 
-import { useAuth } from "../../context/AuthContext";
-
 import {
-  getProducts,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-} from "../../services/api";
+  DEPARTMENT_GROUPS,
+  STYLIN_CATEGORIES,
+  matchesDepartmentGroup,
+} from "../../constants/categories";
+import { getProducts, getCategories } from "../../services/api";
 
 import "./index.css";
 
-const initialFormData = {
-  title: "",
-  description: "",
-  price: "",
-  category: "",
-  brand: "",
-  thumbnail: "",
-  rating: "",
-  stock: "",
-};
-
 const Products = () => {
-  const { user } = useAuth();
-
-  const isAdmin = user?.role === "admin";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("search") || "";
+  const category = searchParams.get("category") || searchParams.get("cat") || "all";
+  const group = (searchParams.get("group") || "").toLowerCase();
+  const collection = searchParams.get("collection") || "";
 
   const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [categoryOptions, setCategoryOptions] = useState(
+    STYLIN_CATEGORIES.map((c) => c.name)
+  );
   const [sortBy, setSortBy] = useState("");
   const [loading, setLoading] = useState(true);
-
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [formData, setFormData] = useState(initialFormData);
-
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    let active = true;
+    const fetchAll = async () => {
       try {
-        const data = await getProducts();
-        setProducts(data);
-      } catch (error) {
-        console.log(error);
+        const [prodData, catData] = await Promise.all([
+          getProducts(),
+          getCategories().catch(() => STYLIN_CATEGORIES.map((c) => c.name)),
+        ]);
+        if (active) {
+          setProducts(Array.isArray(prodData) ? prodData : []);
+          if (Array.isArray(catData) && catData.length > 0) {
+            setCategoryOptions(catData);
+          }
+        }
+      } catch (err) {
+        if (active) setError(err.message || "Failed to load products");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-
-    fetchProducts();
+    fetchAll();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const categories = [
-    ...new Set(products.map((product) => product.category)),
-  ];
-
-  const handleSearch = (event) => {
-    setSearch(event.target.value);
+  const updateParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("cat");
+    if (key === "category" || key === "group") {
+      next.delete("collection");
+      if (key === "category") next.delete("group");
+      if (key === "group") next.delete("category");
+    }
+    if (value && value !== "all") {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    setSearchParams(next);
   };
 
-  const handleCategoryChange = (event) => {
-    setCategory(event.target.value);
+  const clearFilters = () => {
+    setSearchParams({});
+    setSortBy("");
   };
 
-  const handleSort = (event) => {
-    setSortBy(event.target.value);
-  };
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const catLower = category.trim().toLowerCase();
 
-  const handleFormChange = (event) => {
-    const { name, value } = event.target;
+    let list = products.filter((p) => {
+      const pCat = p.category?.toLowerCase() || "";
+      const matchesSearch =
+        !q ||
+        p.title?.toLowerCase().includes(q) ||
+        p.brand?.toLowerCase().includes(q) ||
+        pCat.includes(q) ||
+        p.description?.toLowerCase().includes(q);
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+      const matchesCategory = catLower === "all" || pCat === catLower;
 
-  const openAddForm = () => {
-    setEditingId(null);
-    setFormData(initialFormData);
-    setError("");
-    setShowForm(true);
-  };
+      const matchesGroup =
+        !group || !DEPARTMENT_GROUPS[group] || matchesDepartmentGroup(pCat, group);
 
-  const openEditForm = (product) => {
-    setEditingId(product._id);
+      const matchesCollection =
+        !collection ||
+        (collection === "trending" && p.isTrending) ||
+        (collection === "bestsellers" && p.isBestSeller) ||
+        (collection === "new-arrivals" && p.isNewArrival);
 
-    setFormData({
-      title: product.title || "",
-      description: product.description || "",
-      price: product.price ?? "",
-      category: product.category || "",
-      brand: product.brand || "",
-      thumbnail: product.thumbnail || "",
-      rating: product.rating ?? "",
-      stock: product.stock ?? "",
+      return matchesSearch && matchesCategory && matchesGroup && matchesCollection;
     });
 
-    setError("");
-    setShowForm(true);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
-
-  const closeForm = () => {
-    setShowForm(false);
-    setEditingId(null);
-    setFormData(initialFormData);
-    setError("");
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    setSaving(true);
-    setError("");
-
-    const productData = {
-      title: formData.title,
-      description: formData.description,
-      price: Number(formData.price),
-      category: formData.category,
-      brand: formData.brand,
-      thumbnail: formData.thumbnail,
-      rating: Number(formData.rating),
-      stock: Number(formData.stock),
-    };
-
-    try {
-      if (editingId) {
-        const updatedProduct = await updateProduct(
-          editingId,
-          productData
-        );
-
-        setProducts((prevProducts) =>
-          prevProducts.map((product) =>
-            product._id === editingId
-              ? updatedProduct
-              : product
-          )
-        );
-      } else {
-        const newProduct = await createProduct(productData);
-
-        setProducts((prevProducts) => [
-          newProduct,
-          ...prevProducts,
-        ]);
-      }
-
-      closeForm();
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    const shouldDelete = window.confirm(
-      "Are you sure you want to delete this product?"
-    );
-
-    if (!shouldDelete) {
-      return;
+    if (sortBy === "price-low") {
+      list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sortBy === "price-high") {
+      list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sortBy === "rating-high") {
+      list = [...list].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+    } else if (sortBy === "name") {
+      list = [...list].sort((a, b) => String(a.title).localeCompare(String(b.title)));
     }
 
-    try {
-      await deleteProduct(id);
+    return list;
+  }, [products, search, category, group, collection, sortBy]);
 
-      setProducts((prevProducts) =>
-        prevProducts.filter((product) => product._id !== id)
-      );
-    } catch (error) {
-      setError(error.message);
-    }
-  };
+  const pageTitle =
+    collection === "new-arrivals"
+      ? "New Arrivals"
+      : collection === "trending"
+        ? "Trending Collection"
+        : collection === "bestsellers"
+          ? "Best Sellers"
+          : DEPARTMENT_GROUPS[group]
+            ? DEPARTMENT_GROUPS[group].label
+            : category !== "all"
+              ? category
+              : "All Collections";
 
-  let filteredProducts = products.filter((product) => {
-    const matchesSearch = product.title
-      .toLowerCase()
-      .includes(search.toLowerCase());
-
-    const matchesCategory =
-      category === "all" ||
-      product.category === category;
-
-    return matchesSearch && matchesCategory;
-  });
-
-  if (sortBy === "price-low") {
-    filteredProducts.sort((a, b) => a.price - b.price);
-  }
-
-  if (sortBy === "price-high") {
-    filteredProducts.sort((a, b) => b.price - a.price);
-  }
-
-  if (sortBy === "rating-high") {
-    filteredProducts.sort((a, b) => b.rating - a.rating);
-  }
-
-  if (sortBy === "name") {
-    filteredProducts.sort((a, b) =>
-      a.title.localeCompare(b.title)
-    );
-  }
+  const pillCategories = DEPARTMENT_GROUPS[group]
+    ? STYLIN_CATEGORIES.filter((cat) =>
+        DEPARTMENT_GROUPS[group].categories.includes(cat.name)
+      )
+    : STYLIN_CATEGORIES;
 
   return (
-    <div className="products-page">
-      <main>
-        {loading ? (
-          <div className="loader-container">
-            <Loader />
-          </div>
-        ) : (
-          <>
-            <div className="products-heading">
-              <div className="products-title-section">
-                <h1>Products</h1>
+    <div className="container pl-products-page">
+      <div className="page-intro">
+        <span className="eyebrow">STYLIN Catalog</span>
+        <h1>{pageTitle}</h1>
+        <p>
+          Refined menswear crafted for casual days, sharp evenings, and modern
+          streetwear layering.
+        </p>
+      </div>
 
-                {isAdmin && (
-                  <span className="admin-badge">
-                    ADMIN
-                  </span>
-                )}
-              </div>
+      {/* Category Pills */}
+      <div className="pl-cat-pills" role="tablist" aria-label="Filter by category">
+        <button
+          type="button"
+          className={`pl-pill ${category.toLowerCase() === "all" && !collection && !group ? "is-active" : ""}`}
+          onClick={() => updateParam("category", "all")}
+        >
+          All
+        </button>
+        {pillCategories.map((cat) => (
+          <button
+            key={cat.slug}
+            type="button"
+            className={`pl-pill ${category.toLowerCase() === cat.slug.toLowerCase() ? "is-active" : ""}`}
+            onClick={() => updateParam("category", cat.slug)}
+          >
+            {cat.name}
+          </button>
+        ))}
+      </div>
 
-              {isAdmin && (
-                <button
-                  className="add-product-button"
-                  onClick={openAddForm}
-                >
-                  + Add Product
-                </button>
-              )}
-            </div>
+      {/* Toolbar */}
+      <div className="pl-products-toolbar">
+        <SearchBar
+          value={search}
+          onChange={(e) => updateParam("search", e.target.value)}
+        />
+        <CategoryFilter
+          categories={categoryOptions}
+          value={category}
+          onChange={(e) => updateParam("category", e.target.value)}
+        />
+        <div className="pl-sort-box">
+          <label htmlFor="pl-sort-select">Sort</label>
+          <select
+            id="pl-sort-select"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="">Featured</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="rating-high">Top Rated</option>
+            <option value="name">Name: A–Z</option>
+          </select>
+        </div>
+      </div>
 
-            {isAdmin && showForm && (
-              <form
-                className="admin-product-form"
-                onSubmit={handleSubmit}
-              >
-                <div className="form-header">
-                  <h2>
-                    {editingId
-                      ? "Edit Product"
-                      : "Add Product"}
-                  </h2>
-
-                  <button
-                    type="button"
-                    className="close-form-button"
-                    onClick={closeForm}
-                  >
-                    ×
-                  </button>
-                </div>
-
-                {error && (
-                  <p className="admin-form-error">
-                    {error}
-                  </p>
-                )}
-
-                <div className="form-grid">
-                  <input
-                    type="text"
-                    name="title"
-                    placeholder="Product title"
-                    value={formData.title}
-                    onChange={handleFormChange}
-                    required
-                  />
-
-                  <input
-                    type="text"
-                    name="brand"
-                    placeholder="Brand"
-                    value={formData.brand}
-                    onChange={handleFormChange}
-                    required
-                  />
-
-                  <input
-                    type="text"
-                    name="category"
-                    placeholder="Category"
-                    value={formData.category}
-                    onChange={handleFormChange}
-                    required
-                  />
-
-                  <input
-                    type="number"
-                    name="price"
-                    placeholder="Price"
-                    min="0"
-                    step="0.01"
-                    value={formData.price}
-                    onChange={handleFormChange}
-                    required
-                  />
-
-                  <input
-                    type="number"
-                    name="rating"
-                    placeholder="Rating"
-                    min="0"
-                    max="5"
-                    step="0.1"
-                    value={formData.rating}
-                    onChange={handleFormChange}
-                  />
-
-                  <input
-                    type="number"
-                    name="stock"
-                    placeholder="Stock"
-                    min="0"
-                    value={formData.stock}
-                    onChange={handleFormChange}
-                  />
-
-                  <input
-                    type="url"
-                    name="thumbnail"
-                    placeholder="Image URL"
-                    value={formData.thumbnail}
-                    onChange={handleFormChange}
-                    required
-                  />
-
-                  <textarea
-                    name="description"
-                    placeholder="Product description"
-                    value={formData.description}
-                    onChange={handleFormChange}
-                    required
-                  />
-                </div>
-
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="cancel-button"
-                    onClick={closeForm}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="save-product-button"
-                    disabled={saving}
-                  >
-                    {saving
-                      ? "Saving..."
-                      : editingId
-                      ? "Update Product"
-                      : "Create Product"}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className="products-controls">
-              <SearchBar
-                value={search}
-                onChange={handleSearch}
-              />
-
-              <CategoryFilter
-                categories={categories}
-                value={category}
-                onChange={handleCategoryChange}
-              />
-
-              <select
-                value={sortBy}
-                onChange={handleSort}
-              >
-                <option value="">Sort By</option>
-                <option value="price-low">
-                  Price: Low to High
-                </option>
-                <option value="price-high">
-                  Price: High to Low
-                </option>
-                <option value="rating-high">
-                  Rating: High to Low
-                </option>
-                <option value="name">
-                  Name: A-Z
-                </option>
-              </select>
-            </div>
-
-            {error && !showForm && (
-              <p className="admin-action-error">
-                {error}
-              </p>
-            )}
-
-            <ul className="products-container">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product._id}
-                  value={product}
-                  isAdmin={isAdmin}
-                  onEdit={openEditForm}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </ul>
-          </>
+      <div className="pl-results-bar">
+        <span>
+          Showing <strong>{filteredProducts.length}</strong>{" "}
+          {filteredProducts.length === 1 ? "piece" : "pieces"}
+        </span>
+        {(search || category.toLowerCase() !== "all" || group || collection || sortBy) && (
+          <button type="button" className="pl-clear-link" onClick={clearFilters}>
+            Reset Filters
+          </button>
         )}
-      </main>
+      </div>
+
+      {error && <div className="pl-alert pl-mb">{error}</div>}
+
+      {loading ? (
+        <div className="page-loader">
+          <Loader />
+        </div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="pl-empty-state">
+          <span className="eyebrow">No Matches</span>
+          <h2>Nothing fits that filter right now.</h2>
+          <p>Try broadening your search term or explore another category.</p>
+          <button type="button" className="btn btn-primary" onClick={clearFilters}>
+            View All Pieces
+          </button>
+        </div>
+      ) : (
+        <ul className="pl-products-grid">
+          {filteredProducts.map((product) => (
+            <ProductCard key={product._id} value={product} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 };

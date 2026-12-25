@@ -1,0 +1,141 @@
+.pl-wish-page {
+  padding-bottom: 80px;
+}
+
+.pl-wish-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 36px 26px;
+}
+
+.pl-wish-card {
+  background-color: var(--white);
+  border: 1px solid var(--border-sage);
+  display: flex;
+  flex-direction: column;
+}
+
+.pl-wish-media {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.pl-wish-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 0.6s var(--ease);
+}
+
+.pl-wish-card:hover .pl-wish-media img {
+  transform: scale(1.04);
+}
+
+.pl-wish-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.pl-wish-brand {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--forest);
+}
+
+.pl-wish-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--black);
+}
+
+.pl-wish-title:hover {
+  color: var(--forest);
+}
+
+.pl-wish-price {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.pl-wish-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pl-wish-actions .btn {
+  width: 100%;
+  min-height: 40px;
+}
+
+.pl-wish-remove {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border-sage);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.pl-wish-remove:hover {
+  border-color: var(--black);
+  color: var(--black);
+}
+
+.pl-wish-empty {
+  padding: 72px 24px;
+  background-color: var(--white);
+  border: 1px solid var(--border-sage);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pl-wish-empty h2 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  margin: 0;
+}
+
+.pl-wish-empty p {
+  margin: 0 0 8px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 1080px) {
+  .pl-wish-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pl-wish-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 12px;
+  }
+}
+
+@media (max-width: 460px) {
+  .pl-wish-grid {
+    grid-template-columns: 1fr;
+  }
+}
